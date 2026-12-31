@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><!-- the page address carries the bridge token; never hand it to Google/YouTube -->
+<title>Mening Oilam</title>
+<style>
+  /* Sized in vw/vh so it fills the TV browser whatever resolution it reports. */
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #fff;
+         text-shadow: 0 .15vw .5vw rgba(0,0,0,.45); transition: background 1s; background: #16264a; }
+  /* One background per weather. All are dark enough for white text. */
+  body.clear-day  { background: linear-gradient(180deg, #1f6fd6 0%, #3d9be0 55%, #d99a3a 130%); }
+  body.clear-night{ background: radial-gradient(90vw 80vh at 80% 0%, #2a3a78 0%, #0c1230 55%, #04060f 100%); }
+  body.cloud-day  { background: linear-gradient(180deg, #4a6fa0 0%, #6f8fb5 60%, #8b9bb0 100%); }
+  body.cloud-night{ background: linear-gradient(180deg, #1b2440 0%, #2b3550 100%); }
+  body.rain       { background: linear-gradient(180deg, #23344e 0%, #35506e 60%, #1f2c40 100%); }
+  body.snow       { background: linear-gradient(180deg, #4d6c94 0%, #7f9cc0 60%, #a9bdd6 100%); }
+  body.fog        { background: linear-gradient(180deg, #55606e 0%, #7a8591 100%); }
+  body.storm      { background: linear-gradient(180deg, #14141f 0%, #2c2740 60%, #171722 100%); }
+
+  header { display: flex; justify-content: space-between; align-items: flex-start; padding: 5vh 5vw 0; }
+  h1 { font-size: 4.6vw; font-weight: 700; letter-spacing: .02em; }
+  #place { font-size: 1.7vw; opacity: .85; margin-top: .6vh; }
+  #clock { font-size: 5.2vw; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; line-height: 1; }
+  #date { font-size: 1.8vw; opacity: .85; text-align: right; margin-top: 1vh; }
+
+  #weather { display: flex; align-items: center; gap: 2.5vw; padding: 4vh 5vw 0; height: 26vh; }
+  #wicon { width: 11vw; height: 11vw; flex: none; }
+  #temp { font-size: 8vw; font-weight: 700; line-height: 1; }
+  #wtext { font-size: 2.6vw; font-weight: 600; }
+  #wsub { font-size: 1.7vw; opacity: .85; margin-top: .8vh; }
+
+  main { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2vw; padding: 5vh 5vw 0; height: 36vh; }
+  button { font: inherit; color: inherit; text-shadow: inherit; border: .35vw solid transparent; border-radius: 2vw; cursor: pointer;
+           background: rgba(8,14,30,.42); display: flex; flex-direction: column; align-items: center; justify-content: center;
+           gap: 1.6vh; transition: transform .12s, border-color .12s; }
+  button svg { width: 6.5vw; height: 6.5vw; }
+  button .t { font-size: 2.5vw; font-weight: 700; }
+  button .s { font-size: 1.4vw; opacity: .8; }
+  button:focus, input:focus { outline: none; border-color: #ffd24a; box-shadow: 0 0 3vw rgba(255,210,74,.45); }
+  button:focus { transform: scale(1.05); background: rgba(8,14,30,.62); }
+
+  footer { position: absolute; bottom: 3vh; left: 5vw; right: 5vw; font-size: 2.2vw; font-weight: 600; color: #ffd24a; }
+
+  #panel { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(4,6,15,.9); display: none;
+           align-items: flex-start; justify-content: center; padding-top: 8vh; }  /* top: the on-screen keyboard covers the bottom */
+  #panel.on { display: flex; }
+  #panel > div { width: 70vw; }
+  #panel h2 { font-size: 3vw; margin-bottom: 3vh; }
+  input { font: inherit; font-size: 3vw; width: 100%; padding: 2vh 2vw; border-radius: 1.4vw; border: .35vw solid transparent;
+          background: #fff; color: #111; }
+  #panel .row { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5vw; margin-top: 3vh; }
+  #panel .row button { padding: 2.4vh 0; background: #24345f; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1 id="title"></h1><div id="place"></div></div>
+  <div><div id="clock"></div><div id="date"></div></div>
+</header>
+<section id="weather">
+  <svg id="wicon" viewBox="0 0 100 100"></svg>
+  <div id="temp"></div>
+  <div><div id="wtext"></div><div id="wsub"></div></div>
+</section>
+<main id="grid"></main>
+<footer id="msg"></footer>
+<div id="panel"><div>
+  <h2 id="ph"></h2>
+  <input id="q" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <div class="row"><button id="go"><span class="t">Qidirish</span></button><button id="x"><span class="t">Yopish</span></button></div>
+</div></div>
+<script>
+// Everything a family member might want changed lives here.
+var CONFIG = {
+  title: "Mening Oilam",
+  place: "Paxtaobod mahallasi, Qumqo‘rg‘on",
+  lat: 37.83, lon: 67.58,                      // Qumqo‘rg‘on district centre (approximate)
+  google: "https://www.google.com/search?q=",
+  kino: "https://www.youtube.com/results?search_query=",
+  youtubeWeb: "https://www.youtube.com/"       // used only when the Mac bridge is not there
+};
+var DAYS = ["Yakshanba","Dushanba","Seshanba","Chorshanba","Payshanba","Juma","Shanba"];
+var WTEXT = { clear:"Ochiq havo", cloud:"Bulutli", rain:"Yomg‘ir", snow:"Qor", fog:"Tuman", storm:"Momaqaldiroq" };
+var ICONS = {
+  tv: '<rect x="10" y="22" width="80" height="50" rx="6" fill="none" stroke="#fff" stroke-width="6"/><path d="M35 86h30M50 72v14M34 8l16 14 16-14" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>',
+  yt: '<rect x="8" y="22" width="84" height="56" rx="16" fill="#ff2d2d"/><path d="M42 36l24 14-24 14z" fill="#fff"/>',
+  google: '<circle cx="44" cy="44" r="26" fill="none" stroke="#fff" stroke-width="8"/><path d="M64 64l24 24" stroke="#fff" stroke-width="10" stroke-linecap="round"/>',
+  kino: '<rect x="10" y="34" width="80" height="52" rx="6" fill="none" stroke="#fff" stroke-width="6"/><path d="M10 34l76-18M28 30l-6-12M50 24l-6-12M72 19l-6-12" stroke="#fff" stroke-width="6" stroke-linecap="round"/>'
+};
+var TILES = [
+  { t:"Telekanallar", s:"Antenna, 37 kanal", i:"tv", api:["launch",{app:"livetv"}], hint:"Pultdan efir kanallarini oching." },
+  { t:"YouTube", s:"", i:"yt", api:["launch",{app:"youtube"}], url:"youtubeWeb" },
+  { t:"Google", s:"Internetdan qidirish", i:"google", ask:"google", h:"Google’dan qidirish" },
+  { t:"Kino", s:"Nomi bo‘yicha qidirish", i:"kino", ask:"kino", h:"Kino nomini yozing" }
+];
+function $(id) { return document.getElementById(id); }
+
+// --- Weather: Open-Meteo, no key. The last answer is kept so the screen is never empty offline. ---
+function theme(code, isDay) {
+  var kind = code <= 1 ? "clear" : code <= 3 ? "cloud" : code <= 48 ? "fog" : code <= 67 ? "rain" :
+             code <= 77 ? "snow" : code <= 82 ? "rain" : code <= 86 ? "snow" : "storm";
+  var cls = kind === "clear" || kind === "cloud" ? kind + (isDay ? "-day" : "-night") : kind;
+  return { kind: kind, cls: cls };
+}
+function weatherIcon(kind, isDay) {
+  var sun = '<circle cx="50" cy="50" r="24" fill="#ffd24a"/>', moon = '<path d="M62 20a32 32 0 1 0 18 46A26 26 0 0 1 62 20z" fill="#e8ecf8"/>';
+  var cloud = '<path d="M28 78a16 16 0 0 1 2-32 22 22 0 0 1 42-4 18 18 0 0 1 2 36z" fill="#f2f5fb"/>';
+  var small = isDay ? '<circle cx="68" cy="34" r="16" fill="#ffd24a"/>' : '';
+  if (kind === "clear") return isDay ? sun : moon;
+  if (kind === "cloud") return small + cloud;
+  if (kind === "fog") return '<path d="M14 36h72M22 52h62M14 68h72" stroke="#f2f5fb" stroke-width="8" stroke-linecap="round"/>';
+  var drops = kind === "snow" ? '<circle cx="34" cy="90" r="4" fill="#fff"/><circle cx="52" cy="92" r="4" fill="#fff"/><circle cx="70" cy="90" r="4" fill="#fff"/>'
+            : kind === "storm" ? '<path d="M54 76l-12 14h10l-6 10 16-16H52z" fill="#ffd24a"/>'
+            : '<path d="M36 84l-4 10M52 84l-4 10M68 84l-4 10" stroke="#9fd0ff" stroke-width="5" stroke-linecap="round"/>';
+  return '<g transform="translate(0 -12)">' + cloud + '</g>' + drops;
+}
+function showWeather(w) {
+  var isDay = !!w.is_day, th = theme(w.code, isDay);
+  document.body.className = th.cls;
+  $("wicon").innerHTML = weatherIcon(th.kind, isDay);
+  $("temp").textContent = Math.round(w.temp) + "°";
+  $("wtext").textContent = WTEXT[th.kind];
+  $("wsub").textContent = "Bugun " + Math.round(w.min) + "° … " + Math.round(w.max) + "°";
+}
+function loadWeather() {
+  var url = "https://api.open-meteo.com/v1/forecast?latitude=" + CONFIG.lat + "&longitude=" + CONFIG.lon +
+            "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=Asia%2FTashkent";
+  fetch(url).then(function (r) { return r.json(); }).then(function (j) {
+    var w = { temp: j.current.temperature_2m, code: j.current.weather_code, is_day: j.current.is_day,
+              min: j.daily.temperature_2m_min[0], max: j.daily.temperature_2m_max[0] };
+    if (typeof w.temp !== "number" || typeof w.code !== "number") return;
+    w.t = Date.now();
+    try { localStorage.setItem("weather", JSON.stringify(w)); } catch (e) {}
+    showWeather(w);
+  }).catch(function () {});  // no internet: keep whatever is on screen
+}
+
+// --- Mac bridge (optional). Without it the page still works; only native app launch is lost. ---
+var TOKEN = new URLSearchParams(location.search).get("t") || "";
+function say(text) { $("msg").textContent = text; }
+function call(tile) {
+  if (!TOKEN) return fallback(tile);
+  say("Bajarilmoqda…");
+  var stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 9000);  // Mac asleep: do not hang
+  fetch("/api/" + tile.api[0], { method:"POST", signal: stop.signal,
+      headers:{ "Content-Type":"application/json", "X-Avalon-Token": TOKEN }, body: JSON.stringify(tile.api[1]) })
+    .then(function (r) { return r.json(); })
+    .then(function (r) { if (r.returnValue) say(""); else fallback(tile); })
+    .catch(function () { fallback(tile); })
+    .then(function () { clearTimeout(timer); });
+}
+function fallback(tile) {
+  if (tile.url) location.href = CONFIG[tile.url]; else say(tile.hint);
+}
+
+// --- Tiles and the search panel ---
+var asking = null, lastTile = 0;
+function render() {
+  $("title").textContent = CONFIG.title; $("place").textContent = CONFIG.place;
+  TILES.forEach(function (t) {
+    var b = document.createElement("button");
+    b.innerHTML = '<svg viewBox="0 0 100 100">' + ICONS[t.i] + '</svg><span class="t"></span><span class="s"></span>';
+    b.children[1].textContent = t.t; b.children[2].textContent = t.s;
+    b.onclick = function () { if (t.ask) openPanel(t); else call(t); };
+    $("grid").appendChild(b);
+  });
+  $("grid").children[0].focus();
+}
+function openPanel(t) {
+  asking = t; $("ph").textContent = t.h; $("q").value = ""; $("panel").className = "on"; $("q").focus();
+}
+function closePanel() { asking = null; $("panel").className = ""; $("grid").children[lastTile].focus(); }
+function search() {
+  var q = $("q").value.trim();
+  if (q) location.href = CONFIG[asking.ask] + encodeURIComponent(q);  // Back on the remote returns here
+}
+$("go").onclick = search; $("x").onclick = closePanel;
+
+function tick() {
+  var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; };
+  $("clock").textContent = p(d.getHours()) + ":" + p(d.getMinutes());
+  $("date").textContent = DAYS[d.getDay()] + ", " + p(d.getDate()) + "." + p(d.getMonth() + 1) + "." + d.getFullYear();
+}
+// Remote: arrows move focus, OK presses. In the panel: Down leaves the text box, Left/Right pick a button.
+document.addEventListener("keydown", function (e) {
+  var k = e.keyCode, a = document.activeElement;
+  if (location.hash === "#keys") say("key " + e.key + " / " + k);  // shows what the TV remote sends
+  if (asking) {
+    if (k === 461 || k === 27) { e.preventDefault(); closePanel(); }
+    else if (a === $("q")) { if (k === 13) { e.preventDefault(); search(); } else if (k === 40) { e.preventDefault(); $("go").focus(); } }
+    else if (k === 38) { e.preventDefault(); $("q").focus(); }
+    else if (k === 37 || k === 39) { e.preventDefault(); (k === 37 ? $("go") : $("x")).focus(); }
+    else if (a !== $("go") && a !== $("x")) $("q").focus();
+    return;
+  }
+  var g = $("grid").children, i = Array.prototype.indexOf.call(g, a);
+  if (i < 0) {  // focus was lost (pointer moved, browser bar): put it back, and let OK act at once
+    g[lastTile].focus();
+    if (k === 13) { e.preventDefault(); g[lastTile].click(); }
+    return;
+  }
+  var n = i + (k === 37 ? -1 : k === 39 ? 1 : 0);
+  if (n === i) return;
+  e.preventDefault();
+  if (g[n]) g[n].focus();
+});
+document.addEventListener("focusin", function () {
+  var i = Array.prototype.indexOf.call($("grid").children, document.activeElement);
+  if (i >= 0) lastTile = i;
+});
+window.addEventListener("focus", function () { if (!asking) $("grid").children[lastTile].focus(); });
+// After Back from Google/YouTube the page may come from cache with the panel still open.
+window.addEventListener("pageshow", function () { if (asking) closePanel(); say(""); });
+
+// Self-check of the weather mapping: wrong codes would silently paint the wrong sky.
+console.assert(theme(0, 1).cls === "clear-day" && theme(1, 0).cls === "clear-night" && theme(3, 1).cls === "cloud-day" &&
+  theme(45, 1).cls === "fog" && theme(63, 0).cls === "rain" && theme(73, 1).cls === "snow" && theme(81, 1).cls === "rain" &&
+  theme(86, 0).cls === "snow" && theme(95, 1).cls === "storm", "weather theme mapping broken");
+
+render(); tick(); setInterval(tick, 20000);
+try { var saved = JSON.parse(localStorage.getItem("weather")); if (saved && Date.now() - saved.t < 6 * 3600 * 1000) showWeather(saved); } catch (e) {}  // older than 6 h: better empty than wrong
+loadWeather(); setInterval(loadWeather, 30 * 60 * 1000);
+</script>
+</body>
+</html>
