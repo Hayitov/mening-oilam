@@ -182,6 +182,7 @@ $("go").onclick = search; $("x").onclick = closePanel;
 
 function tick() {
   var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; };
+  d = new Date(d.getTime() + (300 + d.getTimezoneOffset()) * 60000);  // always Tashkent time (UTC+5, no summer time), whatever the TV's zone
   $("clock").textContent = p(d.getHours()) + ":" + p(d.getMinutes());
   $("date").textContent = DAYS[d.getDay()] + ", " + p(d.getDate()) + "." + p(d.getMonth() + 1) + "." + d.getFullYear();
 }
