@@ -224,6 +224,20 @@ console.assert(theme(0, 1).cls === "clear-day" && theme(1, 0).cls === "clear-nig
 render(); tick(); setInterval(tick, 20000);
 try { var saved = JSON.parse(localStorage.getItem("weather")); if (saved && Date.now() - saved.t < 6 * 3600 * 1000) showWeather(saved); } catch (e) {}  // older than 6 h: better empty than wrong
 loadWeather(); setInterval(loadWeather, 30 * 60 * 1000);
+
+// Self-update for the hosted copy: when the published page changes, reload it, so a design change needs nobody at the TV.
+var pageText = null;
+function checkUpdate() {
+  if (TOKEN || asking) return;  // the Mac copy changes only by hand; never reload while someone is typing
+  fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" })
+    .then(function (r) { return r.ok ? r.text() : null; })
+    .then(function (t) {
+      if (!t || t.indexOf("checkUpdate") < 0) return;  // an error page or a half-served file is not a new version
+      if (pageText === null) pageText = t;
+      else if (t !== pageText) location.replace(location.pathname + "?v=" + Date.now());
+    }).catch(function () {});
+}
+checkUpdate(); setInterval(checkUpdate, 2 * 60 * 1000);
 </script>
 </body>
 </html>
