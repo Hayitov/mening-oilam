@@ -15,8 +15,20 @@
   body { font-family: Manrope, "Segoe UI", Roboto, Arial, sans-serif; font-weight: 600; color: #fff; background: #0b1226;
          text-shadow: 0 .15vw .6vw rgba(6,12,30,.55); }
   .serif { font-family: Fraunces, Georgia, "Times New Roman", serif; }
-  #scene { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-  #scene.live * { transition: fill 1.5s, stop-color 1.5s, opacity 1.5s; }  /* only after the first paint, so nothing fades in from black */
+  /* The sky, the clouds, the land and the rain are separate layers: only whole layers move (transform),
+     which the TV's weak chip can do without repainting anything. */
+  .layer, #cl { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+  #cl { width: 200%; animation: drift 240s linear infinite; }  /* two copies side by side, so the loop has no seam */
+  @keyframes drift { to { transform: translateX(-50%); } }
+  #wx { position: absolute; top: 0; left: 0; width: 100%; height: 65.1vh; overflow: hidden; }  /* weather stays above the tiles */
+  #rain, #snow { position: absolute; top: -8vw; right: -3vw; bottom: -8vw; left: -3vw; display: none; }
+  #rain { opacity: .4; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 46'%3E%3Cpath d='M16 4l-6 22' stroke='%23cfe4ff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 1.9034vw 3.3675vw;
+          animation: rainfall .75s linear infinite; }
+  #snow { opacity: .65; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 70' fill='%23fff'%3E%3Ccircle cx='12' cy='16' r='3'/%3E%3Ccircle cx='48' cy='44' r='2.2'/%3E%3Ccircle cx='30' cy='62' r='1.6'/%3E%3C/svg%3E") 0 0 / 5.1245vw 5.1245vw;
+          animation: snowfall 7s linear infinite; }
+  @keyframes rainfall { from { transform: translate(1.9034vw, -6.735vw); } }  /* exactly one tile across, two down: loops unseen */
+  @keyframes snowfall { from { transform: translateY(-5.1245vw); } }
+  body.live svg *, body.live #cl { transition: fill 1.5s, stop-color 1.5s, opacity 1.5s; }  /* only after the first paint, so nothing fades in from black */
 
   #left { position: absolute; top: 5.5vh; left: 5vw; }
   h1 { font-size: 3vw; font-weight: 500; letter-spacing: .01em; }
@@ -31,58 +43,77 @@
   main { position: absolute; left: 5vw; right: 5vw; bottom: 7.5vh; height: 21vh; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.8vw; }
   button { font: inherit; color: inherit; text-shadow: inherit; text-align: left; cursor: pointer; border: 0; border-radius: 1.5vw;
            background: rgba(9,16,38,.62); box-shadow: inset 0 0 0 .12vw rgba(255,255,255,.16);
-           display: flex; align-items: center; gap: 1.3vw; padding: 0 1.7vw; transition: transform .14s, background .14s, color .14s; }
+           display: flex; align-items: center; gap: 1.3vw; padding: 0 1.7vw;
+           transition: transform .22s cubic-bezier(.2,.8,.2,1), background .22s, color .22s, box-shadow .22s; }
   button svg { width: 5vw; height: 5vw; flex: none; }
   button .t { display: block; font-size: 2.05vw; font-weight: 800; line-height: 1.15; }
   button .s { display: block; font-size: 1.25vw; margin-top: .5vh; opacity: .82; }
   /* Focus is a sheet of paper lifted off the shelf: readable from the sofa without hunting for a thin ring. */
   button:focus { outline: none; }
-  button.sel, #panel button:focus { background: #fbf4e2; color: #0e1a33; text-shadow: none; transform: translateY(-1.4vh) scale(1.05);
-                 box-shadow: 0 1.6vh 3vw rgba(4,8,22,.55), inset 0 -0.5vh 0 #f0b429; }
-
   #msg { position: absolute; left: 5vw; right: 5vw; bottom: 2vh; font-size: 1.9vw; font-weight: 800; color: #ffd25a; }
 
-  #panel { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(6,11,28,.93); display: none;
-           align-items: flex-start; justify-content: center; padding-top: 8vh; }  /* top: the on-screen keyboard covers the bottom */
-  #panel.on { display: flex; }
-  #panel > div { width: 70vw; }
-  #panel h2 { font-size: 3.4vw; font-weight: 500; margin-bottom: 3vh; }
-  input { font: inherit; font-size: 3vw; width: 100%; padding: 2vh 2vw; border-radius: 1.2vw; border: .35vw solid transparent;
-          background: #fbf4e2; color: #0e1a33; }
-  input:focus { outline: none; border-color: #f0b429; }
-  #panel .row { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5vw; margin-top: 3vh; }
-  #panel .row button { padding: 2.6vh 0; justify-content: center; }
-  @media (prefers-reduced-motion: reduce) { button, #scene.live * { transition: none; } }
+  /* Search: everything sits in the top half, because the TV's on-screen keyboard covers the bottom.
+     The valley stays visible behind, dimmed. Ready-made searches save typing with the remote. */
+  #panel { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(5,9,24,.84); display: none; padding: 6vh 5vw 0; }
+  #panel.on { display: block; animation: fade .2s ease-out; }
+  #panel.on > div { animation: drop .25s cubic-bezier(.2,.8,.2,1); }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes drop { from { transform: translateY(-3vh); } }
+  #panel h2 { font-size: 3vw; font-weight: 500; margin-bottom: 2.5vh; }
+  #field { display: flex; align-items: center; gap: 1.5vw; padding: 0 2vw; border-radius: 1.5vw; background: rgba(251,244,226,.8);
+           color: #0e1a33; text-shadow: none; transition: background .22s, box-shadow .22s; }
+  #field.sel { background: #fbf4e2; box-shadow: 0 1.6vh 3vw rgba(4,8,22,.55), inset 0 -0.6vh 0 #f0b429; }
+  #field svg { width: 3.4vw; height: 3.4vw; flex: none; }
+  input { font: inherit; font-size: 3vw; font-weight: 800; flex: 1; min-width: 0; padding: 2.4vh 0; border: 0; background: none; color: inherit; }
+  input:focus { outline: none; }
+  #row { display: flex; gap: 1vw; margin-top: 3.5vh; }
+  #row button { height: 9.5vh; padding: 0 1.8vw; font-size: 1.8vw; font-weight: 800; white-space: nowrap; min-width: 0; }
+  #row button span { overflow: hidden; text-overflow: ellipsis; }
+  #row .go { flex: none; background: #f0b429; color: #0e1a33; text-shadow: none; box-shadow: none; }
+  #row .x { flex: none; margin-left: auto; background: none; }
+  #hint { font-size: 1.5vw; margin-top: 3vh; opacity: .8; }
+  /* Last, so it also wins over the search row's own colours. */
+  button.sel, #row button.sel { background: #fbf4e2; color: #0e1a33; text-shadow: none; transform: translateY(-1.4vh) scale(1.05);
+                 box-shadow: 0 1.6vh 3vw rgba(4,8,22,.55), inset 0 -0.5vh 0 #f0b429; }
+  #row button.sel { transform: translateY(-.8vh) scale(1.04); }
+  @media (prefers-reduced-motion: reduce) {
+    button, #field, body.live svg *, body.live #cl { transition: none; }
+    #cl, #rain, #snow, #panel.on, #panel.on > div { animation: none; }
+  }
 </style>
 </head>
 <body>
-<svg id="scene" viewBox="0 0 1366 768" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<svg class="layer" viewBox="0 0 1366 768" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <defs>
     <linearGradient id="gsky" x1="0" y1="0" x2="0" y2="1"><stop id="s1" offset="0"/><stop id="s2" offset="1"/></linearGradient>
     <radialGradient id="gglow"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-    <linearGradient id="gshade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050a1c" stop-opacity="0"/><stop offset="1" stop-color="#050a1c" stop-opacity=".6"/></linearGradient>
     <mask id="crescent"><rect x="-60" y="-60" width="120" height="120" fill="#fff"/><circle cx="20" cy="-14" r="40" fill="#000"/></mask>
-    <pattern id="prain" width="26" height="46" patternUnits="userSpaceOnUse" patternTransform="rotate(14)"><path d="M13 4v20" stroke="#cfe4ff" stroke-width="2" stroke-linecap="round"/></pattern>
-    <pattern id="psnow" width="70" height="70" patternUnits="userSpaceOnUse"><circle cx="12" cy="16" r="3" fill="#fff"/><circle cx="48" cy="44" r="2.2" fill="#fff"/><circle cx="30" cy="62" r="1.6" fill="#fff"/></pattern>
   </defs>
   <rect width="1366" height="520" fill="url(#gsky)"/>
   <g id="stars"></g>
   <g id="orb"><circle r="150" fill="url(#gglow)"/><circle id="sun" r="44" fill="#ffd25a"/><circle id="moon" r="40" fill="#eef1fb" mask="url(#crescent)"/></g>
-  <g id="clouds">
+</svg>
+<svg id="cl" viewBox="0 0 2732 768" preserveAspectRatio="xMinYMid slice" aria-hidden="true">
+  <g id="cg">
     <path d="M560 286a34 34 0 0 1 8-67 50 50 0 0 1 94-12 40 40 0 0 1 14 79z"/>
     <path d="M760 168a26 26 0 0 1 6-51 38 38 0 0 1 72-9 30 30 0 0 1 10 60z"/>
     <path d="M930 352a30 30 0 0 1 7-59 44 44 0 0 1 83-10 35 35 0 0 1 12 69z"/>
     <path d="M150 376a24 24 0 0 1 5-47 35 35 0 0 1 66-8 28 28 0 0 1 10 55z"/>
   </g>
+  <use href="#cg" x="1366"/>
+</svg>
+<svg class="layer" viewBox="0 0 1366 768" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="gshade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050a1c" stop-opacity="0"/><stop offset="1" stop-color="#050a1c" stop-opacity=".6"/></linearGradient>
+  </defs>
   <path id="far" d="M0 470V384l90-32 80 22 90-56 80 34 90-52 90 46 90-24 90-42 90 50 90-24 80 34 90-48 90 46 90-28 70 30 66-18v148z"/>
   <path id="caps" fill="#fff" d="M430 300l-26 15 12 2 8-6 8 8 10-7 12 4zM700 280l-30 14 13 3 9-7 9 9 11-8 14 4zM1050 292l-28 15 12 2 9-6 8 8 10-7 13 4zM260 318l-22 14 10 1 7-5 7 6 8-5 10 3z"/>
   <path id="near" d="M0 478c150-56 300-38 450-20s310-46 470-8 300-28 446-10v90H0z"/>
   <rect id="field" y="500" width="1366" height="268"/>
   <rect id="fog" y="290" width="1366" height="230" fill="#e9edf0"/>
-  <rect id="rain" width="1366" height="500" fill="url(#prain)"/>
-  <rect id="snow" width="1366" height="500" fill="url(#psnow)"/>
   <rect y="380" width="1366" height="388" fill="url(#gshade)"/>
 </svg>
+<div id="wx"><div id="rain"></div><div id="snow"></div></div>
 
 <div id="left"><h1 class="serif" id="title"></h1><div id="clock"></div><div id="date"></div></div>
 <div id="right"><div id="temp"></div><div id="wtext"></div><div id="wsub"></div></div>
@@ -90,8 +121,10 @@
 <div id="msg"></div>
 <div id="panel"><div>
   <h2 class="serif" id="ph"></h2>
-  <input id="q" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
-  <div class="row"><button id="go"><span class="t">Qidirish</span></button><button id="x"><span class="t">Yopish</span></button></div>
+  <div id="field"><svg viewBox="0 0 100 100"><circle cx="44" cy="44" r="27" fill="none" stroke="currentColor" stroke-width="8"/><path d="M65 65l23 23" stroke="currentColor" stroke-width="10" stroke-linecap="round"/></svg>
+    <input id="q" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+  <div id="row"></div>
+  <div id="hint">Yozib bo‘lgach OK bosing. Pastga tugmasi tayyor qidiruvlarga olib boradi.</div>
 </div></div>
 <script>
 // Everything a family member might want changed lives here.
@@ -101,7 +134,11 @@ var CONFIG = {
   lat: 37.83, lon: 67.58,                      // Qumqo‘rg‘on district centre (approximate)
   google: "https://www.google.com/search?q=",
   kino: "https://www.youtube.com/results?search_query=",
-  youtubeWeb: "https://www.youtube.com/"       // used only when the Mac bridge is not there
+  youtubeWeb: "https://www.youtube.com/",      // used only when the Mac bridge is not there
+  quick: {                                     // ready-made searches: one press instead of typing with the remote
+    google: ["Yangiliklar", "Dollar kursi", "Namoz vaqtlari"],
+    kino: ["O‘zbek kino", "Multfilm", "Hind kino", "Komediya"]
+  }
 };
 var DAYS = ["yakshanba","dushanba","seshanba","chorshanba","payshanba","juma","shanba"];
 var MONTHS = ["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"];
@@ -156,15 +193,15 @@ function paint() {
   var p = SKIES[o.gold && clearish ? "gold" : th.cls];
   $("s1").style.stopColor = p[0]; $("s2").style.stopColor = p[1];
   $("far").style.fill = p[2]; $("near").style.fill = p[3]; $("field").style.fill = p[4];
-  $("clouds").style.fill = p[5]; $("clouds").style.opacity = SKIES[th.cls][6] && p[6];  // a clear sky stays clear at dusk
+  $("cl").style.fill = p[5]; $("cl").style.opacity = SKIES[th.cls][6] && p[6];  // a clear sky stays clear at dusk
   $("orb").setAttribute("transform", "translate(" + o.x.toFixed(0) + " " + o.y.toFixed(0) + ")");
   $("orb").style.opacity = th.kind === "clear" ? 1 : th.kind === "cloud" ? .55 : 0;
   $("sun").style.opacity = o.day ? 1 : 0; $("moon").style.opacity = o.day ? 0 : 1;
   $("stars").style.opacity = !o.day && th.kind === "clear" ? 1 : 0;
   var m = d.getMonth();
   $("caps").style.opacity = th.kind === "snow" || m > 9 || m < 3 ? (o.day ? .95 : .4) : 0;  // snow on the peaks from November to March
-  $("rain").style.opacity = th.kind === "rain" || th.kind === "storm" ? .4 : 0;
-  $("snow").style.opacity = th.kind === "snow" ? .65 : 0;
+  $("rain").style.display = th.kind === "rain" || th.kind === "storm" ? "block" : "none";  // hidden layers cost the chip nothing
+  $("snow").style.display = th.kind === "snow" ? "block" : "none";
   $("fog").style.opacity = th.kind === "fog" ? .5 : 0;
   return th;
 }
@@ -222,18 +259,42 @@ function render() {
   $("stars").innerHTML = s;
   $("grid").children[0].focus(); mark();
 }
+function recent(key) {  // the family's own last searches, kept on the TV only
+  try { var a = JSON.parse(localStorage.getItem("recent-" + key)); return Array.isArray(a) ? a.filter(function (x) { return typeof x === "string"; }) : []; }
+  catch (e) { return []; }
+}
+function rowButton(label, cls, fn) {
+  var b = document.createElement("button");
+  b.className = cls; b.appendChild(document.createElement("span")).textContent = label; b.onclick = fn;
+  $("row").appendChild(b);
+}
+var pSel = -1;  // -1: the text box; 0 and up: a button in the row under it
+function sync(i) {
+  pSel = i; $("field").className = i < 0 ? "sel" : "";
+  Array.prototype.forEach.call($("row").children, function (b, n) { b.classList.toggle("sel", n === i); });
+}
+function pick(i) { sync(i); (i < 0 ? $("q") : $("row").children[i]).focus(); }
 function openPanel(t) {
-  asking = t; say(""); $("ph").textContent = t.h; $("q").value = ""; $("panel").className = "on"; $("q").focus();
+  asking = t; say(""); $("ph").textContent = t.h; $("q").value = ""; $("row").textContent = "";
+  rowButton("Qidirish", "go", function () { search(); });
+  var own = recent(t.ask);
+  own.concat(CONFIG.quick[t.ask].filter(function (x) { return own.indexOf(x) < 0; })).slice(0, 4)
+     .forEach(function (x) { rowButton(x, "", function () { search(x); }); });
+  rowButton("Yopish", "x", closePanel);
+  $("panel").className = "on"; pick(-1);
 }
 function mark() {  // the chosen tile keeps its look even when the browser takes keyboard focus away
   Array.prototype.forEach.call($("grid").children, function (b, i) { b.className = i === lastTile ? "sel" : ""; });
 }
 function closePanel() { asking = null; $("panel").className = ""; $("grid").children[lastTile].focus(); }
-function search() {
-  var q = $("q").value.trim();
-  if (q) location.href = CONFIG[asking.ask] + encodeURIComponent(q);  // Back on the remote returns here
+function search(ready) {
+  var q = (ready || $("q").value).trim();
+  if (!q) return pick(-1);
+  if (!ready) try {  // remember what was typed, so next time it is one press
+    localStorage.setItem("recent-" + asking.ask, JSON.stringify([q].concat(recent(asking.ask).filter(function (x) { return x !== q; })).slice(0, 3)));
+  } catch (e) {}
+  location.href = CONFIG[asking.ask] + encodeURIComponent(q);  // Back on the remote returns here
 }
-$("go").onclick = search; $("x").onclick = closePanel;
 
 function tick() {
   var d = tashkent(), p = function (n) { return (n < 10 ? "0" : "") + n; };
@@ -250,11 +311,13 @@ document.addEventListener("keydown", function (e) {
   var k = e.keyCode, a = document.activeElement;
   if (location.hash === "#keys") say("key " + e.key + " / " + k);  // shows what the TV remote sends
   if (asking) {
+    var r = $("row").children;
+    if (a !== (pSel < 0 ? $("q") : r[pSel])) pick(pSel);  // the TV pointer took focus away: take it back
     if (k === 461 || k === 27) { e.preventDefault(); closePanel(); }
-    else if (a === $("q")) { if (k === 13) { e.preventDefault(); search(); } else if (k === 40) { e.preventDefault(); $("go").focus(); } }
-    else if (k === 38) { e.preventDefault(); $("q").focus(); }
-    else if (k === 37 || k === 39) { e.preventDefault(); (k === 37 ? $("go") : $("x")).focus(); }
-    else if (a !== $("go") && a !== $("x")) $("q").focus();
+    else if (pSel < 0) { if (k === 13) { e.preventDefault(); search(); } else if (k === 40) { e.preventDefault(); pick(0); } }
+    else if (k === 38) { e.preventDefault(); pick(-1); }
+    else if (k === 37 || k === 39) { e.preventDefault(); pick(Math.max(0, Math.min(r.length - 1, pSel + k - 38))); }
+    else if (k === 13) { e.preventDefault(); r[pSel].click(); }
     return;
   }
   // The chosen tile is tracked here, not read from browser focus: the TV pointer or browser bar can take focus away.
@@ -265,6 +328,11 @@ document.addEventListener("keydown", function (e) {
   if (g[n]) { lastTile = n; g[n].focus(); mark(); }
 });
 document.addEventListener("focusin", function () {
+  if (asking) {  // a click or the pointer chose something in the search panel
+    var p = Array.prototype.indexOf.call($("row").children, document.activeElement);
+    if (document.activeElement === $("q")) sync(-1); else if (p >= 0) sync(p);
+    return;
+  }
   var i = Array.prototype.indexOf.call($("grid").children, document.activeElement);
   if (i >= 0) lastTile = i;
   mark();
@@ -281,7 +349,7 @@ console.assert(orb(750, 450, 1050).day && Math.abs(orb(750, 450, 1050).t - .5) <
   orb(60, 450, 1050).t > 0 && orb(60, 450, 1050).t < 1 && orb(460, 450, 1050).gold && !orb(750, 450, 1050).gold, "sun position broken");
 
 render(); tick(); setInterval(tick, 20000);
-setTimeout(function () { $("scene").setAttribute("class", "live"); }, 300);
+setTimeout(function () { document.body.className = "live"; }, 300);
 try { var saved = JSON.parse(localStorage.getItem("weather2")); if (saved && Date.now() - saved.t < 6 * 3600 * 1000) showWeather(saved); } catch (e) {}  // older than 6 h: better empty than wrong
 loadWeather(); setInterval(loadWeather, 30 * 60 * 1000);
 
