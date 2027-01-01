@@ -40,13 +40,14 @@
   #wtext { font-size: 2.3vw; font-weight: 800; margin-top: 1.5vh; }
   #wsub { font-size: 1.6vw; margin-top: .8vh; opacity: .92; }
 
-  main { position: absolute; left: 5vw; right: 5vw; bottom: 7.5vh; height: 21vh; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.8vw; }
+  main { position: absolute; left: 5vw; right: 5vw; bottom: 7.5vh; height: 21vh; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.4vw; }
   button { font: inherit; color: inherit; text-shadow: inherit; text-align: left; cursor: pointer; border: 0; border-radius: 1.5vw;
            background: rgba(9,16,38,.62); box-shadow: inset 0 0 0 .12vw rgba(255,255,255,.16);
-           display: flex; align-items: center; gap: 1.3vw; padding: 0 1.7vw;
+           display: flex; align-items: center; gap: 1.3vw; padding: 0 1.5vw;
            transition: transform .22s cubic-bezier(.2,.8,.2,1), background .22s, color .22s, box-shadow .22s; }
-  button svg { width: 5vw; height: 5vw; flex: none; }
-  button .t { display: block; font-size: 2.05vw; font-weight: 800; line-height: 1.15; }
+  main button { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1.2vh; }  /* five tiles: icon above the name */
+  button svg { width: 4.4vw; height: 4.4vw; flex: none; }
+  button .t { display: block; font-size: 1.9vw; font-weight: 800; line-height: 1.15; }
   button .s { display: block; font-size: 1.25vw; margin-top: .5vh; opacity: .82; }
   /* Focus is a sheet of paper lifted off the shelf: readable from the sofa without hunting for a thin ring. */
   button:focus { outline: none; }
@@ -147,13 +148,15 @@ var ICONS = {
   tv: '<rect x="10" y="26" width="80" height="50" rx="7" fill="none" stroke="currentColor" stroke-width="7"/><path d="M34 90h32M34 10l16 16 16-16" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>',
   yt: '<rect x="6" y="20" width="88" height="60" rx="18" fill="#ff2d2d"/><path d="M42 36l24 14-24 14z" fill="#fff"/>',
   google: '<circle cx="44" cy="44" r="27" fill="none" stroke="currentColor" stroke-width="8"/><path d="M65 65l23 23" stroke="currentColor" stroke-width="10" stroke-linecap="round"/>',
+  apps: '<rect x="12" y="12" width="32" height="32" rx="7" fill="none" stroke="currentColor" stroke-width="7"/><rect x="56" y="12" width="32" height="32" rx="7" fill="none" stroke="currentColor" stroke-width="7"/><rect x="12" y="56" width="32" height="32" rx="7" fill="none" stroke="currentColor" stroke-width="7"/><path d="M72 56v32M56 72h32" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>',
   kino: '<rect x="10" y="38" width="80" height="50" rx="7" fill="none" stroke="currentColor" stroke-width="7"/><path d="M10 38l76-18M30 33l-5-13M52 27l-5-13M74 22l-5-13" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>'
 };
 var TILES = [
   { t:"Telekanallar", s:"Antenna kanallari", i:"tv", api:["launch",{app:"livetv"}], hint:"Telekanallarni pultdan oching." },
   { t:"YouTube", s:"Video va musiqa", i:"yt", api:["launch",{app:"youtube"}], url:"youtubeWeb" },
   { t:"Google", s:"Internet qidiruvi", i:"google", ask:"google", h:"Google’dan nimani qidiramiz?" },
-  { t:"Kino", s:"Kino qidirish", i:"kino", ask:"kino", h:"Qaysi kinoni qidiramiz?" }
+  { t:"Kino", s:"Kino qidirish", i:"kino", ask:"kino", h:"Qaysi kinoni qidiramiz?" },
+  { t:"Ilovalar", s:"Yuklash va o‘chirish", i:"apps", api:["launch",{app:"apps"}], hint:"Pultda uy tugmasini bosing, keyin Apps ni tanlang." }
 ];
 // One palette per sky: [sky top, sky horizon, far mountains, near hills, field, cloud colour, cloud opacity].
 var SKIES = {
