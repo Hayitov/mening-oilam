@@ -5,71 +5,91 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer"><!-- the page address carries the bridge token; never hand it to Google/YouTube -->
 <title>Mening Oilam</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Manrope:wght@600;800&display=swap" media="print" onload="this.media='all'"><!-- non-blocking: a stalled font request must not hold the whole screen -->
 <style>
-  /* Sized in vw/vh so it fills the TV browser whatever resolution it reports. */
+  /* The screen is a window onto the valley: one painted landscape that follows the real sky.
+     Everything else stays quiet. Sized in vw/vh so it fills the TV browser at any 16:9 resolution. */
   * { box-sizing: border-box; margin: 0; }
   html, body { height: 100%; overflow: hidden; }
-  body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #fff;
-         text-shadow: 0 .15vw .5vw rgba(0,0,0,.45); transition: background 1s; background: #16264a; }
-  /* One background per weather. All are dark enough for white text. */
-  body.clear-day  { background: linear-gradient(180deg, #1f6fd6 0%, #3d9be0 55%, #d99a3a 130%); }
-  body.clear-night{ background: radial-gradient(90vw 80vh at 80% 0%, #2a3a78 0%, #0c1230 55%, #04060f 100%); }
-  body.cloud-day  { background: linear-gradient(180deg, #4a6fa0 0%, #6f8fb5 60%, #8b9bb0 100%); }
-  body.cloud-night{ background: linear-gradient(180deg, #1b2440 0%, #2b3550 100%); }
-  body.rain       { background: linear-gradient(180deg, #23344e 0%, #35506e 60%, #1f2c40 100%); }
-  body.snow       { background: linear-gradient(180deg, #4d6c94 0%, #7f9cc0 60%, #a9bdd6 100%); }
-  body.fog        { background: linear-gradient(180deg, #55606e 0%, #7a8591 100%); }
-  body.storm      { background: linear-gradient(180deg, #14141f 0%, #2c2740 60%, #171722 100%); }
+  body { font-family: Manrope, "Segoe UI", Roboto, Arial, sans-serif; font-weight: 600; color: #fff; background: #0b1226;
+         text-shadow: 0 .15vw .6vw rgba(6,12,30,.55); }
+  .serif { font-family: Fraunces, Georgia, "Times New Roman", serif; }
+  #scene { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+  #scene.live * { transition: fill 1.5s, stop-color 1.5s, opacity 1.5s; }  /* only after the first paint, so nothing fades in from black */
 
-  header { display: flex; justify-content: space-between; align-items: flex-start; padding: 5vh 5vw 0; }
-  h1 { font-size: 4.6vw; font-weight: 700; letter-spacing: .02em; }
-  #place { font-size: 1.7vw; opacity: .85; margin-top: .6vh; }
-  #clock { font-size: 5.2vw; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; line-height: 1; }
-  #date { font-size: 1.8vw; opacity: .85; text-align: right; margin-top: 1vh; }
+  #left { position: absolute; top: 5.5vh; left: 5vw; }
+  h1 { font-size: 3vw; font-weight: 500; letter-spacing: .01em; }
+  #clock { font-size: 10vw; font-weight: 800; line-height: 1; margin-top: 1.5vh; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+  #date { font-size: 2vw; margin-top: 1.2vh; }
 
-  #weather { display: flex; align-items: center; gap: 2.5vw; padding: 4vh 5vw 0; height: 26vh; }
-  #wicon { width: 11vw; height: 11vw; flex: none; }
-  #temp { font-size: 8vw; font-weight: 700; line-height: 1; }
-  #wtext { font-size: 2.6vw; font-weight: 600; }
-  #wsub { font-size: 1.7vw; opacity: .85; margin-top: .8vh; }
+  #right { position: absolute; top: 5.5vh; right: 5vw; text-align: right; }
+  #temp { font-size: 7vw; font-weight: 800; line-height: 1; letter-spacing: -.03em; }
+  #wtext { font-size: 2.3vw; font-weight: 800; margin-top: 1.5vh; }
+  #wsub { font-size: 1.6vw; margin-top: .8vh; opacity: .92; }
 
-  main { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2vw; padding: 5vh 5vw 0; height: 36vh; }
-  button { font: inherit; color: inherit; text-shadow: inherit; border: .35vw solid transparent; border-radius: 2vw; cursor: pointer;
-           background: rgba(8,14,30,.42); display: flex; flex-direction: column; align-items: center; justify-content: center;
-           gap: 1.6vh; transition: transform .12s, border-color .12s; }
-  button svg { width: 6.5vw; height: 6.5vw; }
-  button .t { font-size: 2.5vw; font-weight: 700; }
-  button .s { font-size: 1.4vw; opacity: .8; }
-  button:focus, input:focus { outline: none; border-color: #ffd24a; box-shadow: 0 0 3vw rgba(255,210,74,.45); }
-  button:focus { transform: scale(1.05); background: rgba(8,14,30,.62); }
+  main { position: absolute; left: 5vw; right: 5vw; bottom: 7.5vh; height: 21vh; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.8vw; }
+  button { font: inherit; color: inherit; text-shadow: inherit; text-align: left; cursor: pointer; border: 0; border-radius: 1.5vw;
+           background: rgba(9,16,38,.62); box-shadow: inset 0 0 0 .12vw rgba(255,255,255,.16);
+           display: flex; align-items: center; gap: 1.3vw; padding: 0 1.7vw; transition: transform .14s, background .14s, color .14s; }
+  button svg { width: 5vw; height: 5vw; flex: none; }
+  button .t { display: block; font-size: 2.05vw; font-weight: 800; line-height: 1.15; }
+  button .s { display: block; font-size: 1.25vw; margin-top: .5vh; opacity: .82; }
+  /* Focus is a sheet of paper lifted off the shelf: readable from the sofa without hunting for a thin ring. */
+  button:focus { outline: none; }
+  button.sel, #panel button:focus { background: #fbf4e2; color: #0e1a33; text-shadow: none; transform: translateY(-1.4vh) scale(1.05);
+                 box-shadow: 0 1.6vh 3vw rgba(4,8,22,.55), inset 0 -0.5vh 0 #f0b429; }
 
-  footer { position: absolute; bottom: 3vh; left: 5vw; right: 5vw; font-size: 2.2vw; font-weight: 600; color: #ffd24a; }
+  #msg { position: absolute; left: 5vw; right: 5vw; bottom: 2vh; font-size: 1.9vw; font-weight: 800; color: #ffd25a; }
 
-  #panel { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(4,6,15,.9); display: none;
+  #panel { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(6,11,28,.93); display: none;
            align-items: flex-start; justify-content: center; padding-top: 8vh; }  /* top: the on-screen keyboard covers the bottom */
   #panel.on { display: flex; }
   #panel > div { width: 70vw; }
-  #panel h2 { font-size: 3vw; margin-bottom: 3vh; }
-  input { font: inherit; font-size: 3vw; width: 100%; padding: 2vh 2vw; border-radius: 1.4vw; border: .35vw solid transparent;
-          background: #fff; color: #111; }
+  #panel h2 { font-size: 3.4vw; font-weight: 500; margin-bottom: 3vh; }
+  input { font: inherit; font-size: 3vw; width: 100%; padding: 2vh 2vw; border-radius: 1.2vw; border: .35vw solid transparent;
+          background: #fbf4e2; color: #0e1a33; }
+  input:focus { outline: none; border-color: #f0b429; }
   #panel .row { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5vw; margin-top: 3vh; }
-  #panel .row button { padding: 2.4vh 0; background: #24345f; }
+  #panel .row button { padding: 2.6vh 0; justify-content: center; }
+  @media (prefers-reduced-motion: reduce) { button, #scene.live * { transition: none; } }
 </style>
 </head>
 <body>
-<header>
-  <div><h1 id="title"></h1><div id="place"></div></div>
-  <div><div id="clock"></div><div id="date"></div></div>
-</header>
-<section id="weather">
-  <svg id="wicon" viewBox="0 0 100 100"></svg>
-  <div id="temp"></div>
-  <div><div id="wtext"></div><div id="wsub"></div></div>
-</section>
+<svg id="scene" viewBox="0 0 1366 768" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="gsky" x1="0" y1="0" x2="0" y2="1"><stop id="s1" offset="0"/><stop id="s2" offset="1"/></linearGradient>
+    <radialGradient id="gglow"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gshade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050a1c" stop-opacity="0"/><stop offset="1" stop-color="#050a1c" stop-opacity=".6"/></linearGradient>
+    <mask id="crescent"><rect x="-60" y="-60" width="120" height="120" fill="#fff"/><circle cx="20" cy="-14" r="40" fill="#000"/></mask>
+    <pattern id="prain" width="26" height="46" patternUnits="userSpaceOnUse" patternTransform="rotate(14)"><path d="M13 4v20" stroke="#cfe4ff" stroke-width="2" stroke-linecap="round"/></pattern>
+    <pattern id="psnow" width="70" height="70" patternUnits="userSpaceOnUse"><circle cx="12" cy="16" r="3" fill="#fff"/><circle cx="48" cy="44" r="2.2" fill="#fff"/><circle cx="30" cy="62" r="1.6" fill="#fff"/></pattern>
+  </defs>
+  <rect width="1366" height="520" fill="url(#gsky)"/>
+  <g id="stars"></g>
+  <g id="orb"><circle r="150" fill="url(#gglow)"/><circle id="sun" r="44" fill="#ffd25a"/><circle id="moon" r="40" fill="#eef1fb" mask="url(#crescent)"/></g>
+  <g id="clouds">
+    <path d="M560 286a34 34 0 0 1 8-67 50 50 0 0 1 94-12 40 40 0 0 1 14 79z"/>
+    <path d="M760 168a26 26 0 0 1 6-51 38 38 0 0 1 72-9 30 30 0 0 1 10 60z"/>
+    <path d="M930 352a30 30 0 0 1 7-59 44 44 0 0 1 83-10 35 35 0 0 1 12 69z"/>
+    <path d="M150 376a24 24 0 0 1 5-47 35 35 0 0 1 66-8 28 28 0 0 1 10 55z"/>
+  </g>
+  <path id="far" d="M0 470V384l90-32 80 22 90-56 80 34 90-52 90 46 90-24 90-42 90 50 90-24 80 34 90-48 90 46 90-28 70 30 66-18v148z"/>
+  <path id="caps" fill="#fff" d="M430 300l-26 15 12 2 8-6 8 8 10-7 12 4zM700 280l-30 14 13 3 9-7 9 9 11-8 14 4zM1050 292l-28 15 12 2 9-6 8 8 10-7 13 4zM260 318l-22 14 10 1 7-5 7 6 8-5 10 3z"/>
+  <path id="near" d="M0 478c150-56 300-38 450-20s310-46 470-8 300-28 446-10v90H0z"/>
+  <rect id="field" y="500" width="1366" height="268"/>
+  <rect id="fog" y="290" width="1366" height="230" fill="#e9edf0"/>
+  <rect id="rain" width="1366" height="500" fill="url(#prain)"/>
+  <rect id="snow" width="1366" height="500" fill="url(#psnow)"/>
+  <rect y="380" width="1366" height="388" fill="url(#gshade)"/>
+</svg>
+
+<div id="left"><h1 class="serif" id="title"></h1><div id="clock"></div><div id="date"></div></div>
+<div id="right"><div id="temp"></div><div id="wtext"></div><div id="wsub"></div></div>
 <main id="grid"></main>
-<footer id="msg"></footer>
+<div id="msg"></div>
 <div id="panel"><div>
-  <h2 id="ph"></h2>
+  <h2 class="serif" id="ph"></h2>
   <input id="q" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
   <div class="row"><button id="go"><span class="t">Qidirish</span></button><button id="x"><span class="t">Yopish</span></button></div>
 </div></div>
@@ -77,64 +97,92 @@
 // Everything a family member might want changed lives here.
 var CONFIG = {
   title: "Mening Oilam",
-  place: "Paxtaobod mahallasi, Qumqo‘rg‘on",
+  place: "Paxtaobod, Qumqo‘rg‘on",
   lat: 37.83, lon: 67.58,                      // Qumqo‘rg‘on district centre (approximate)
   google: "https://www.google.com/search?q=",
   kino: "https://www.youtube.com/results?search_query=",
   youtubeWeb: "https://www.youtube.com/"       // used only when the Mac bridge is not there
 };
-var DAYS = ["Yakshanba","Dushanba","Seshanba","Chorshanba","Payshanba","Juma","Shanba"];
+var DAYS = ["yakshanba","dushanba","seshanba","chorshanba","payshanba","juma","shanba"];
+var MONTHS = ["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"];
 var WTEXT = { clear:"Ochiq havo", cloud:"Bulutli", rain:"Yomg‘ir", snow:"Qor", fog:"Tuman", storm:"Momaqaldiroq" };
 var ICONS = {
-  tv: '<rect x="10" y="22" width="80" height="50" rx="6" fill="none" stroke="#fff" stroke-width="6"/><path d="M35 86h30M50 72v14M34 8l16 14 16-14" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>',
-  yt: '<rect x="8" y="22" width="84" height="56" rx="16" fill="#ff2d2d"/><path d="M42 36l24 14-24 14z" fill="#fff"/>',
-  google: '<circle cx="44" cy="44" r="26" fill="none" stroke="#fff" stroke-width="8"/><path d="M64 64l24 24" stroke="#fff" stroke-width="10" stroke-linecap="round"/>',
-  kino: '<rect x="10" y="34" width="80" height="52" rx="6" fill="none" stroke="#fff" stroke-width="6"/><path d="M10 34l76-18M28 30l-6-12M50 24l-6-12M72 19l-6-12" stroke="#fff" stroke-width="6" stroke-linecap="round"/>'
+  tv: '<rect x="10" y="26" width="80" height="50" rx="7" fill="none" stroke="currentColor" stroke-width="7"/><path d="M34 90h32M34 10l16 16 16-16" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>',
+  yt: '<rect x="6" y="20" width="88" height="60" rx="18" fill="#ff2d2d"/><path d="M42 36l24 14-24 14z" fill="#fff"/>',
+  google: '<circle cx="44" cy="44" r="27" fill="none" stroke="currentColor" stroke-width="8"/><path d="M65 65l23 23" stroke="currentColor" stroke-width="10" stroke-linecap="round"/>',
+  kino: '<rect x="10" y="38" width="80" height="50" rx="7" fill="none" stroke="currentColor" stroke-width="7"/><path d="M10 38l76-18M30 33l-5-13M52 27l-5-13M74 22l-5-13" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>'
 };
 var TILES = [
-  { t:"Telekanallar", s:"Antenna, 37 kanal", i:"tv", api:["launch",{app:"livetv"}], hint:"Pultdan efir kanallarini oching." },
-  { t:"YouTube", s:"", i:"yt", api:["launch",{app:"youtube"}], url:"youtubeWeb" },
-  { t:"Google", s:"Internetdan qidirish", i:"google", ask:"google", h:"Google’dan qidirish" },
-  { t:"Kino", s:"Nomi bo‘yicha qidirish", i:"kino", ask:"kino", h:"Kino nomini yozing" }
+  { t:"Telekanallar", s:"Antenna kanallari", i:"tv", api:["launch",{app:"livetv"}], hint:"Telekanallarni pultdan oching." },
+  { t:"YouTube", s:"Video va musiqa", i:"yt", api:["launch",{app:"youtube"}], url:"youtubeWeb" },
+  { t:"Google", s:"Internet qidiruvi", i:"google", ask:"google", h:"Google’dan nimani qidiramiz?" },
+  { t:"Kino", s:"Kino qidirish", i:"kino", ask:"kino", h:"Qaysi kinoni qidiramiz?" }
 ];
+// One palette per sky: [sky top, sky horizon, far mountains, near hills, field, cloud colour, cloud opacity].
+var SKIES = {
+  "clear-day":   ["#2468b8","#a9d6f0","#6c8db8","#8c8a5a","#6a683d","#ffffff",0],
+  "clear-night": ["#060c22","#2b4085","#16234a","#101a36","#0a1124","#ffffff",0],
+  "gold":        ["#34569e","#f2a35a","#7b6a93","#7b6949","#493e29","#ffd9b0",.5],
+  "cloud-day":   ["#5578a2","#b7c6d6","#6b7f9a","#79805f","#4b5236","#f4f6f9",.95],
+  "cloud-night": ["#0e1529","#2a3552","#1b2640","#141c2f","#0c1221","#56627e",.8],
+  "rain":        ["#27374e","#6a7d90","#42536a","#4a5648","#2f382c","#93a1b2",.9],
+  "snow":        ["#486283","#c6d3e1","#8ea2bc","#e1e8ef","#c5d0dc","#f4f6f9",.9],
+  "fog":         ["#66717c","#a8b0b8","#89929b","#7c857f","#596059","#d5dade",.6],
+  "storm":       ["#10111d","#3a3550","#232339","#1b2127","#111519","#4a4a60",.95]
+};
 function $(id) { return document.getElementById(id); }
+function tashkent() { var d = new Date(); return new Date(d.getTime() + (300 + d.getTimezoneOffset()) * 60000); }  // UTC+5, no summer time, whatever the TV's zone
+function minutes(iso) { return +iso.slice(11, 13) * 60 + +iso.slice(14, 16); }  // "2027-01-01T07:52" -> 472
 
-// --- Weather: Open-Meteo, no key. The last answer is kept so the screen is never empty offline. ---
+// --- Weather: Open-Meteo, no key. The last answer is kept so the sky is right after a restart. ---
 function theme(code, isDay) {
   var kind = code <= 1 ? "clear" : code <= 3 ? "cloud" : code <= 48 ? "fog" : code <= 67 ? "rain" :
              code <= 77 ? "snow" : code <= 82 ? "rain" : code <= 86 ? "snow" : "storm";
   var cls = kind === "clear" || kind === "cloud" ? kind + (isDay ? "-day" : "-night") : kind;
   return { kind: kind, cls: cls };
 }
-function weatherIcon(kind, isDay) {
-  var sun = '<circle cx="50" cy="50" r="24" fill="#ffd24a"/>', moon = '<path d="M62 20a32 32 0 1 0 18 46A26 26 0 0 1 62 20z" fill="#e8ecf8"/>';
-  var cloud = '<path d="M28 78a16 16 0 0 1 2-32 22 22 0 0 1 42-4 18 18 0 0 1 2 36z" fill="#f2f5fb"/>';
-  var small = isDay ? '<circle cx="68" cy="34" r="16" fill="#ffd24a"/>' : '';
-  if (kind === "clear") return isDay ? sun : moon;
-  if (kind === "cloud") return small + cloud;
-  if (kind === "fog") return '<path d="M14 36h72M22 52h62M14 68h72" stroke="#f2f5fb" stroke-width="8" stroke-linecap="round"/>';
-  var drops = kind === "snow" ? '<circle cx="34" cy="90" r="4" fill="#fff"/><circle cx="52" cy="92" r="4" fill="#fff"/><circle cx="70" cy="90" r="4" fill="#fff"/>'
-            : kind === "storm" ? '<path d="M54 76l-12 14h10l-6 10 16-16H52z" fill="#ffd24a"/>'
-            : '<path d="M36 84l-4 10M52 84l-4 10M68 84l-4 10" stroke="#9fd0ff" stroke-width="5" stroke-linecap="round"/>';
-  return '<g transform="translate(0 -12)">' + cloud + '</g>' + drops;
+// Where the sun (or the moon) stands: 0 at rising, 1 at setting. Keeps to the middle of the sky, clear of the text.
+function orb(now, rise, set) {
+  var day = now >= rise && now < set, span, t;
+  if (day) { span = set - rise; t = (now - rise) / span; }
+  else { span = 1440 - (set - rise); t = ((now - set + 1440) % 1440) / span; }
+  return { day: day, t: t, x: 440 + t * 486, y: 400 - Math.sin(Math.PI * t) * 290,
+           gold: day ? Math.min(now - rise, set - now) < 40 : Math.min((now - set + 1440) % 1440, (rise - now + 1440) % 1440) < 25 };
+}
+var sky = { code: 0, rise: 450, set: 1050 };  // until the first answer: clear, sunrise 07:30, sunset 17:30
+function paint() {
+  var d = tashkent(), o = orb(d.getHours() * 60 + d.getMinutes(), sky.rise, sky.set), th = theme(sky.code, o.day);
+  var clearish = th.kind === "clear" || th.kind === "cloud";
+  var p = SKIES[o.gold && clearish ? "gold" : th.cls];
+  $("s1").style.stopColor = p[0]; $("s2").style.stopColor = p[1];
+  $("far").style.fill = p[2]; $("near").style.fill = p[3]; $("field").style.fill = p[4];
+  $("clouds").style.fill = p[5]; $("clouds").style.opacity = SKIES[th.cls][6] && p[6];  // a clear sky stays clear at dusk
+  $("orb").setAttribute("transform", "translate(" + o.x.toFixed(0) + " " + o.y.toFixed(0) + ")");
+  $("orb").style.opacity = th.kind === "clear" ? 1 : th.kind === "cloud" ? .55 : 0;
+  $("sun").style.opacity = o.day ? 1 : 0; $("moon").style.opacity = o.day ? 0 : 1;
+  $("stars").style.opacity = !o.day && th.kind === "clear" ? 1 : 0;
+  var m = d.getMonth();
+  $("caps").style.opacity = th.kind === "snow" || m > 9 || m < 3 ? (o.day ? .95 : .4) : 0;  // snow on the peaks from November to March
+  $("rain").style.opacity = th.kind === "rain" || th.kind === "storm" ? .4 : 0;
+  $("snow").style.opacity = th.kind === "snow" ? .65 : 0;
+  $("fog").style.opacity = th.kind === "fog" ? .5 : 0;
+  return th;
 }
 function showWeather(w) {
-  var isDay = !!w.is_day, th = theme(w.code, isDay);
-  document.body.className = th.cls;
-  $("wicon").innerHTML = weatherIcon(th.kind, isDay);
+  sky = { code: w.code, rise: w.rise, set: w.set, t: w.t };
+  var th = paint();
   $("temp").textContent = Math.round(w.temp) + "°";
   $("wtext").textContent = WTEXT[th.kind];
-  $("wsub").textContent = "Bugun " + Math.round(w.min) + "° … " + Math.round(w.max) + "°";
+  $("wsub").textContent = CONFIG.place + ". Bugun " + Math.round(w.min) + "° dan " + Math.round(w.max) + "° gacha";
 }
 function loadWeather() {
   var url = "https://api.open-meteo.com/v1/forecast?latitude=" + CONFIG.lat + "&longitude=" + CONFIG.lon +
-            "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=Asia%2FTashkent";
+            "&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=1&timezone=Asia%2FTashkent";
   fetch(url).then(function (r) { return r.json(); }).then(function (j) {
-    var w = { temp: j.current.temperature_2m, code: j.current.weather_code, is_day: j.current.is_day,
-              min: j.daily.temperature_2m_min[0], max: j.daily.temperature_2m_max[0] };
-    if (typeof w.temp !== "number" || typeof w.code !== "number") return;
-    w.t = Date.now();
-    try { localStorage.setItem("weather", JSON.stringify(w)); } catch (e) {}
+    var w = { temp: j.current.temperature_2m, code: j.current.weather_code, min: j.daily.temperature_2m_min[0],
+              max: j.daily.temperature_2m_max[0], rise: minutes(j.daily.sunrise[0]), set: minutes(j.daily.sunset[0]), t: Date.now() };
+    if (typeof w.temp !== "number" || typeof w.code !== "number" || !(w.set > w.rise)) return;
+    try { localStorage.setItem("weather2", JSON.stringify(w)); } catch (e) {}
     showWeather(w);
   }).catch(function () {});  // no internet: keep whatever is on screen
 }
@@ -144,7 +192,7 @@ var TOKEN = new URLSearchParams(location.search).get("t") || "";
 function say(text) { $("msg").textContent = text; }
 function call(tile) {
   if (!TOKEN) return fallback(tile);
-  say("Bajarilmoqda…");
+  say("Ochilmoqda…");
   var stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 9000);  // Mac asleep: do not hang
   fetch("/api/" + tile.api[0], { method:"POST", signal: stop.signal,
       headers:{ "Content-Type":"application/json", "X-Avalon-Token": TOKEN }, body: JSON.stringify(tile.api[1]) })
@@ -160,18 +208,25 @@ function fallback(tile) {
 // --- Tiles and the search panel ---
 var asking = null, lastTile = 0;
 function render() {
-  $("title").textContent = CONFIG.title; $("place").textContent = CONFIG.place;
+  $("title").textContent = CONFIG.title;
   TILES.forEach(function (t) {
     var b = document.createElement("button");
-    b.innerHTML = '<svg viewBox="0 0 100 100">' + ICONS[t.i] + '</svg><span class="t"></span><span class="s"></span>';
-    b.children[1].textContent = t.t; b.children[2].textContent = t.s;
+    b.innerHTML = '<svg viewBox="0 0 100 100">' + ICONS[t.i] + '</svg><span><span class="t"></span><span class="s"></span></span>';
+    b.querySelector(".t").textContent = t.t; b.querySelector(".s").textContent = t.s;
     b.onclick = function () { if (t.ask) openPanel(t); else call(t); };
     $("grid").appendChild(b);
   });
-  $("grid").children[0].focus();
+  // Stars: fixed pseudo-random spots, so the sky is the same every night.
+  var i, s = "";
+  for (i = 0; i < 70; i++) s += '<circle cx="' + (i * 197 % 1366) + '" cy="' + (i * 89 % 330) + '" r="' + (1 + i % 3 * .6) + '" fill="#fff" opacity="' + (.45 + i % 4 * .15) + '"/>';
+  $("stars").innerHTML = s;
+  $("grid").children[0].focus(); mark();
 }
 function openPanel(t) {
-  asking = t; $("ph").textContent = t.h; $("q").value = ""; $("panel").className = "on"; $("q").focus();
+  asking = t; say(""); $("ph").textContent = t.h; $("q").value = ""; $("panel").className = "on"; $("q").focus();
+}
+function mark() {  // the chosen tile keeps its look even when the browser takes keyboard focus away
+  Array.prototype.forEach.call($("grid").children, function (b, i) { b.className = i === lastTile ? "sel" : ""; });
 }
 function closePanel() { asking = null; $("panel").className = ""; $("grid").children[lastTile].focus(); }
 function search() {
@@ -181,10 +236,14 @@ function search() {
 $("go").onclick = search; $("x").onclick = closePanel;
 
 function tick() {
-  var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; };
-  d = new Date(d.getTime() + (300 + d.getTimezoneOffset()) * 60000);  // always Tashkent time (UTC+5, no summer time), whatever the TV's zone
+  var d = tashkent(), p = function (n) { return (n < 10 ? "0" : "") + n; };
   $("clock").textContent = p(d.getHours()) + ":" + p(d.getMinutes());
-  $("date").textContent = DAYS[d.getDay()] + ", " + p(d.getDate()) + "." + p(d.getMonth() + 1) + "." + d.getFullYear();
+  $("date").textContent = d.getDate() + "-" + MONTHS[d.getMonth()] + ", " + DAYS[d.getDay()];
+  if (sky.t && Date.now() - sky.t > 6 * 3600 * 1000) {  // internet gone for hours: an empty corner beats a wrong forecast
+    sky = { code: 0, rise: 450, set: 1050 };
+    $("temp").textContent = $("wtext").textContent = $("wsub").textContent = "";
+  }
+  paint();  // the sun keeps moving between weather updates
 }
 // Remote: arrows move focus, OK presses. In the panel: Down leaves the text box, Left/Right pick a button.
 document.addEventListener("keydown", function (e) {
@@ -198,32 +257,32 @@ document.addEventListener("keydown", function (e) {
     else if (a !== $("go") && a !== $("x")) $("q").focus();
     return;
   }
-  var g = $("grid").children, i = Array.prototype.indexOf.call(g, a);
-  if (i < 0) {  // focus was lost (pointer moved, browser bar): put it back, and let OK act at once
-    g[lastTile].focus();
-    if (k === 13) { e.preventDefault(); g[lastTile].click(); }
-    return;
-  }
-  var n = i + (k === 37 ? -1 : k === 39 ? 1 : 0);
-  if (n === i) return;
+  // The chosen tile is tracked here, not read from browser focus: the TV pointer or browser bar can take focus away.
+  var g = $("grid").children, n = lastTile + (k === 37 ? -1 : k === 39 ? 1 : 0);
+  if (k === 13) { e.preventDefault(); g[lastTile].focus(); g[lastTile].click(); return; }
+  if (n === lastTile) return;
   e.preventDefault();
-  if (g[n]) g[n].focus();
+  if (g[n]) { lastTile = n; g[n].focus(); mark(); }
 });
 document.addEventListener("focusin", function () {
   var i = Array.prototype.indexOf.call($("grid").children, document.activeElement);
   if (i >= 0) lastTile = i;
+  mark();
 });
 window.addEventListener("focus", function () { if (!asking) $("grid").children[lastTile].focus(); });
 // After Back from Google/YouTube the page may come from cache with the panel still open.
 window.addEventListener("pageshow", function () { if (asking) closePanel(); say(""); });
 
-// Self-check of the weather mapping: wrong codes would silently paint the wrong sky.
+// Self-checks: a wrong mapping would silently paint the wrong sky.
 console.assert(theme(0, 1).cls === "clear-day" && theme(1, 0).cls === "clear-night" && theme(3, 1).cls === "cloud-day" &&
   theme(45, 1).cls === "fog" && theme(63, 0).cls === "rain" && theme(73, 1).cls === "snow" && theme(81, 1).cls === "rain" &&
   theme(86, 0).cls === "snow" && theme(95, 1).cls === "storm", "weather theme mapping broken");
+console.assert(orb(750, 450, 1050).day && Math.abs(orb(750, 450, 1050).t - .5) < .01 && !orb(60, 450, 1050).day &&
+  orb(60, 450, 1050).t > 0 && orb(60, 450, 1050).t < 1 && orb(460, 450, 1050).gold && !orb(750, 450, 1050).gold, "sun position broken");
 
 render(); tick(); setInterval(tick, 20000);
-try { var saved = JSON.parse(localStorage.getItem("weather")); if (saved && Date.now() - saved.t < 6 * 3600 * 1000) showWeather(saved); } catch (e) {}  // older than 6 h: better empty than wrong
+setTimeout(function () { $("scene").setAttribute("class", "live"); }, 300);
+try { var saved = JSON.parse(localStorage.getItem("weather2")); if (saved && Date.now() - saved.t < 6 * 3600 * 1000) showWeather(saved); } catch (e) {}  // older than 6 h: better empty than wrong
 loadWeather(); setInterval(loadWeather, 30 * 60 * 1000);
 
 // Self-update for the hosted copy: when the published page changes, reload it, so a design change needs nobody at the TV.
@@ -234,8 +293,11 @@ function checkUpdate() {
     .then(function (r) { return r.ok ? r.text() : null; })
     .then(function (t) {
       if (!t || t.indexOf("checkUpdate") < 0) return;  // an error page or a half-served file is not a new version
-      if (pageText === null) pageText = t;
-      else if (t !== pageText) location.replace(location.pathname + "?v=" + Date.now());
+      var fresh = location.pathname + "?v=" + Date.now();
+      if (pageText === null) {
+        pageText = t;
+        if (!location.search) location.replace(fresh);  // the bookmarked address may have come from cache: load the live copy once
+      } else if (t !== pageText && !asking) location.replace(fresh);
     }).catch(function () {});
 }
 checkUpdate(); setInterval(checkUpdate, 2 * 60 * 1000);
